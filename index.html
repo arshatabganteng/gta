@@ -40,7 +40,23 @@ button{border:0;border-radius:14px;padding:13px 24px;background:linear-gradient(
  <div class="pad"><button class="ctrl" id="leftBtn">‹</button><button class="ctrl" id="rightBtn">›</button></div>
  <div class="pad"><button class="ctrl" id="jumpBtn">↑</button><button class="ctrl" id="slideBtn">↓</button></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+<script>
+(function loadThree(){
+  const urls = [
+    "https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js",
+    "https://unpkg.com/three@0.152.2/build/three.min.js"
+  ];
+  let index = 0;
+  function next(){
+    if(index >= urls.length) return;
+    const s = document.createElement("script");
+    s.src = urls[index++];
+    s.onerror = next;
+    document.head.appendChild(s);
+  }
+  next();
+})();
+</script>
 <script>
 (() => {
 const root=document.getElementById('game');
