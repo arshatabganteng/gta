@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini GTA 3D - WebGL Prototype</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Layer HUD ala GTA -->
+    <div id="hud">
+        <!-- Pojok Kanan Atas: Uang, Senjata, Wanted Stars -->
+        <div id="top-right">
+            <div id="wanted-stars">
+                <span class="star" id="star-1">★</span>
+                <span class="star" id="star-2">★</span>
+                <span class="star" id="star-3">★</span>
+                <span class="star" id="star-4">★</span>
+                <span class="star" id="star-5">★</span>
+            </div>
+            <div id="cash">$12,450</div>
+            <div id="weapon-info">PISTOL | 12 / 99</div>
+        </div>
+
+        <!-- Pojok Kiri Bawah: Minimap Radar & Health/Armor -->
+        <div id="bottom-left">
+            <div id="minimap-container">
+                <canvas id="minimap" width="180" height="120"></canvas>
+            </div>
+            <div id="bars">
+                <div class="bar-bg"><div id="health-bar"></div></div>
+                <div class="bar-bg"><div id="armor-bar"></div></div>
+            </div>
+        </div>
+
+        <!-- Petunjuk Kontrol & Notifikasi Interaksi -->
+        <div id="prompt-msg" class="hidden">Tekan <b>[F]</b> untuk masuk/keluar mobil</div>
+        <div id="controls-guide">
+            <b>WASD</b>: Jalan / Setir | <b>SHIFT</b>: Lari / Nitro | <b>SPASI</b>: Lompat / Rem Tangan | <b>KLIK KIRI</b>: Tembak | <b>F</b>: Masuk/Keluar Mobil
+        </div>
+    </div>
+
+    <!-- Crosshair Tengah -->
+    <div id="crosshair">+</div>
+
+    <!-- Import Three.js & Cannon-es via CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com",
+                "cannon-es": "https://unpkg.com"
+            }
+        }
+    </script>
+    <script type="module" src="script.js"></script>
+</body>
+</html>
