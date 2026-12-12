@@ -1,172 +1,42 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Subway Rush 3D</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;font-family:Arial,sans-serif;touch-action:none}
-#game{position:fixed;inset:0}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #000}
-.top{display:flex;justify-content:space-between;padding:16px;gap:10px;font-weight:900;font-size:18px}
-.pill{background:#101827aa;border:1px solid #ffffff40;border-radius:14px;padding:10px 14px;backdrop-filter:blur(5px)}
-#message{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:min(88%,360px);text-align:center;background:#101827e8;border:1px solid #ffffff45;border-radius:22px;padding:24px;pointer-events:auto;box-shadow:0 15px 45px #0008}
-#message h1{font-size:29px;margin:0 0 8px;color:#ffd84d}
-#message p{line-height:1.5;margin:8px 0 18px;color:#e8eefc}
-button{border:0;border-radius:14px;padding:13px 24px;background:linear-gradient(135deg,#ffe45c,#ff9f1c);font-weight:900;font-size:17px;color:#222}
-#hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:12px;color:#fff;text-shadow:0 2px 4px #000}
-.hidden{display:none!important}
-#mobileControls{position:fixed;bottom:58px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
-.pad{display:flex;gap:8px}.ctrl{pointer-events:auto;width:54px;height:54px;border-radius:16px;background:#10182788;border:1px solid #ffffff55;color:white;font-size:23px;font-weight:bold}
-@media(min-width:700px){#mobileControls{display:none}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Subway Rush 3D</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="game"></div>
-<div id="hud">
-  <div class="top">
-    <div class="pill">🏆 <span id="score">0</span></div>
-    <div class="pill">🪙 <span id="coins">0</span></div>
+
+  <div id="game"></div>
+
+  <div id="hud">
+    <div class="top">
+      <div class="pill">🏆 <span id="score">0</span></div>
+      <div class="pill">🪙 <span id="coins">0</span></div>
+    </div>
+
+    <div id="message">
+      <h1>SUBWAY RUSH 3D</h1>
+      <p>Lari, kumpulkan koin, dan hindari rintangan!</p>
+      <button id="startBtn">MULAI BERMAIN</button>
+      <p class="small">Swipe kiri/kanan untuk pindah jalur, atas untuk lompat, bawah untuk slide.</p>
+    </div>
+
+    <div id="hint">SWIPE UNTUK BERGERAK</div>
   </div>
-  <div id="message">
-    <h1>SUBWAY RUSH 3D</h1>
-    <p>Lari sejauh mungkin, kumpulkan koin, dan hindari semua rintangan!</p>
-    <button id="startBtn">MULAI BERMAIN</button>
-    <p style="font-size:12px;margin-bottom:0">Geser kiri/kanan untuk pindah jalur • atas untuk lompat • bawah untuk slide</p>
+
+  <div id="mobileControls">
+    <div class="pad">
+      <button class="ctrl" id="leftBtn">‹</button>
+      <button class="ctrl" id="rightBtn">›</button>
+    </div>
+    <div class="pad">
+      <button class="ctrl" id="jumpBtn">↑</button>
+      <button class="ctrl" id="slideBtn">↓</button>
+    </div>
   </div>
-  <div id="hint">SWIPE untuk bergerak • Keyboard: ← → ↑ ↓</div>
-</div>
-<div id="mobileControls">
- <div class="pad"><button class="ctrl" id="leftBtn">‹</button><button class="ctrl" id="rightBtn">›</button></div>
- <div class="pad"><button class="ctrl" id="jumpBtn">↑</button><button class="ctrl" id="slideBtn">↓</button></div>
-</div>
-<script>
-(function loadThree(){
-  const urls = [
-    "https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js",
-    "https://unpkg.com/three@0.152.2/build/three.min.js"
-  ];
-  let index = 0;
-  function next(){
-    if(index >= urls.length) return;
-    const s = document.createElement("script");
-    s.src = urls[index++];
-    s.onerror = next;
-    document.head.appendChild(s);
-  }
-  next();
-})();
-</script>
-<script>
-(() => {
-const root=document.getElementById('game');
-const scoreEl=document.getElementById('score'), coinsEl=document.getElementById('coins');
-const message=document.getElementById('message'), startBtn=document.getElementById('startBtn');
-if(!window.THREE){message.innerHTML='<h1>Oops!</h1><p>Three.js gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</p>';return;}
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x8bd5ff); scene.fog=new THREE.Fog(0x8bd5ff,35,115);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);
-camera.position.set(0,5.7,10.5); camera.lookAt(0,1,0);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x53627a,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,12,7);sun.castShadow=true;scene.add(sun);
-const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
-const groundMat=mat(0x455b48), railMat=mat(0x9ba8b6,.35), sleeperMat=mat(0x574337), trainMat=mat(0x176b9a), goldMat=new THREE.MeshStandardMaterial({color:0xffcf28,metalness:.65,roughness:.25});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,180),groundMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-55);ground.receiveShadow=true;scene.add(ground);
-const lanes=[-2,0,2]; const trackBits=[];
-for(let lane=-1;lane<=1;lane++){
- const x=lane*2;
- for(const side of [-.58,.58]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.18,150),railMat);rail.position.set(x+side,.05,-55);scene.add(rail);}
- for(let z=12;z>-140;z-=2.2){const s=new THREE.Mesh(new THREE.BoxGeometry(1.45,.16,.38),sleeperMat);s.position.set(x,-.01,z);scene.add(s);trackBits.push(s);}
-}
-for(let i=0;i<34;i++){
- const z=-i*4.2-5;
- for(const side of [-1,1]){
-  const x=side*(5.5+Math.random()*2);
-  const h=3+Math.random()*7,w=1.4+Math.random()*2;
-  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,2.4),mat([0x9bb2c8,0x6c8799,0xb8a58b,0x718b75][i%4]));
-  b.position.set(x,h/2-.1,z);scene.add(b);
-  const winMat=mat(0xd6efff);
-  for(let y=1.5;y<h-1;y+=1.7){const win=new THREE.Mesh(new THREE.BoxGeometry(.18,.75,2.43),winMat);win.position.set(x-side*w*.18,y,z);scene.add(win);}
- }
-}
-const player=new THREE.Group();scene.add(player);
-const bodyMat=mat(0x1678d2), skinMat=mat(0xf0b98b), darkMat=mat(0x202c40), shoeMat=mat(0xeff4fa);
-const torso=new THREE.Mesh(new THREE.BoxGeometry(.72,.95,.42),bodyMat);torso.position.y=1.25;torso.castShadow=true;player.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.31,18,14),skinMat);head.position.y=2;head.castShadow=true;player.add(head);
-const hair=new THREE.Mesh(new THREE.SphereGeometry(.32,16,10,0,Math.PI*2,0,Math.PI*.55),darkMat);hair.position.set(0,2.13,0);player.add(hair);
-const legPivots=[];
-for(const x of [-.22,.22]){
- const leg=new THREE.Group();leg.position.set(x,.83,0);player.add(leg);legPivots.push(leg);
- const shin=new THREE.Mesh(new THREE.BoxGeometry(.23,.7,.25),darkMat);shin.position.y=-.25;leg.add(shin);
- const shoe=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.42),shoeMat);shoe.position.set(0,-.58,-.08);leg.add(shoe);
-}
-for(const x of [-.48,.48]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.2,.72,.22),skinMat);arm.position.set(x,1.28,0);arm.rotation.z=x<0?-.15:.15;player.add(arm);}
-player.position.set(0,0,5);
-const objects=[];let lane=1,score=0,coinCount=0,speed=19,running=false,over=false,spawnTimer=0,coinTimer=0,jumpY=0,jumpV=0,slideT=0,clock=new THREE.Clock();
-function makeObstacle(laneIndex,z,type){
- const g=new THREE.Group();const x=lanes[laneIndex];
- if(type==='train'){
-  const box=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.7,5.2),trainMat);box.position.y=1.35;g.add(box);
-  const front=new THREE.Mesh(new THREE.BoxGeometry(1.3,.55,.08),mat(0xd7f1ff));front.position.set(0,1.95,2.64);g.add(front);
-  for(const sx of [-.55,.55]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.08),mat(0xffe58a));lamp.position.set(sx,.65,2.65);g.add(lamp);}
- }else if(type==='barrier'){
-  const base=new THREE.Mesh(new THREE.BoxGeometry(1.5,.85,.55),mat(0xf08a27));base.position.y=.43;g.add(base);
-  const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.55,.18,.58),mat(0xffffff));stripe.position.y=.55;g.add(stripe);
- }else{
-  const beam=new THREE.Mesh(new THREE.BoxGeometry(1.65,.22,.25),mat(0xe94747));beam.position.y=1.15;g.add(beam);
-  for(const sx of [-.68,.68]){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.35,.18),mat(0x333b4b));post.position.set(sx,.65,0);g.add(post);}
- }
- g.position.set(x,0,z);scene.add(g);objects.push({mesh:g,type,lane:laneIndex,hit:false});
-}
-function makeCoin(laneIndex,z,y=1.25){
- const c=new THREE.Mesh(new THREE.TorusGeometry(.27,.09,10,20),goldMat);c.position.set(lanes[laneIndex],y,z);c.rotation.y=Math.PI/2;scene.add(c);objects.push({mesh:c,type:'coin',lane:laneIndex,hit:false});
-}
-function clearObjects(){for(const o of objects)scene.remove(o.mesh);objects.length=0;}
-function reset(){clearObjects();lane=1;score=0;coinCount=0;speed=19;spawnTimer=.6;coinTimer=.2;jumpY=0;jumpV=0;slideT=0;player.position.set(0,0,5);player.scale.set(1,1,1);scoreEl.textContent='0';coinsEl.textContent='0';over=false;}
-function start(){reset();running=true;message.classList.add('hidden');clock.getDelta();}
-function endGame(){running=false;over=true;message.innerHTML=`<h1>GAME OVER</h1><p>Skor: <b>${Math.floor(score)}</b><br> Koin: <b>${coinCount}</b></p><button id="againBtn">MAIN LAGI</button>`;message.classList.remove('hidden');document.getElementById('againBtn').onclick=start;}
-function move(dir){if(!running)return;lane=Math.max(0,Math.min(2,lane+dir));}
-function jump(){if(running&&jumpY<=.02&&slideT<=0){jumpV=8.2;}}
-function slide(){if(running&&jumpY<.2){slideT=.7;}}
-function action(key){if(key==='left')move(-1);if(key==='right')move(1);if(key==='jump')jump();if(key==='slide')slide();}
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')action('left');if(e.key==='ArrowRight'||e.key==='d')action('right');if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')action('jump');if(e.key==='ArrowDown'||e.key==='s')action('slide');});
-[['leftBtn','left'],['rightBtn','right'],['jumpBtn','jump'],['slideBtn','slide']].forEach(([id,a])=>document.getElementById(id).addEventListener('pointerdown',e=>{e.preventDefault();action(a);}));
-let startX=0,startY=0;
-renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
-renderer.domElement.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;if(Math.abs(dx)>Math.abs(dy))action(dx>0?'right':'left');else action(dy<0?'jump':'slide');},{passive:true});
-startBtn.onclick=start;
-function spawnPattern(){
- const l=Math.floor(Math.random()*3),types=['train','barrier','gate'];makeObstacle(l,-90,types[Math.floor(Math.random()*types.length)]);
- if(Math.random()<.75){const cl=Math.floor(Math.random()*3);for(let i=0;i<5;i++)makeCoin(cl,-80-i*2.4,1.15+Math.sin(i*.6)*.25);}
-}
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(running){
-  score+=dt*speed*.55;speed=Math.min(31,19+score/500);
-  scoreEl.textContent=Math.floor(score);spawnTimer-=dt;coinTimer-=dt;
-  if(spawnTimer<=0){spawnPattern();spawnTimer=Math.max(.85,1.55-(speed-19)*.035)+Math.random()*.45;}
-  const targetX=lanes[lane];player.position.x+=(targetX-player.position.x)*Math.min(1,dt*13);
-  if(jumpY>0||jumpV>0){jumpV-=22*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;}
-  if(slideT>0)slideT-=dt;
-  player.position.y=jumpY;player.scale.y=slideT>0?.55:1;player.position.y+=slideT>0?-.22:0;
-  const run=Math.sin(performance.now()*.018);legPivots[0].rotation.x=run*.65;legPivots[1].rotation.x=-run*.65;
-  for(let i=objects.length-1;i>=0;i--){
-   const o=objects[i];o.mesh.position.z+=speed*dt;if(o.type==='coin')o.mesh.rotation.z+=dt*4;
-   if(o.type==='coin'&&!o.hit&&Math.abs(o.mesh.position.z-player.position.z)<1.0&&Math.abs(o.mesh.position.x-player.position.x)<.8&&Math.abs(o.mesh.position.y-(player.position.y+1.15))<1.15){o.hit=true;coinCount++;coinsEl.textContent=coinCount;scene.remove(o.mesh);objects.splice(i,1);continue;}
-   if(o.type!=='coin'&&!o.hit&&o.mesh.position.z>3.8&&o.mesh.position.z<6.2&&Math.abs(o.mesh.position.x-player.position.x)<1.05){
-    const safe=(o.type==='barrier'&&jumpY>.85)||(o.type==='gate'&&slideT>0)||(o.type==='train'&&false);
-    if(!safe){o.hit=true;endGame();break;}
-   }
-   if(o.mesh.position.z>14){scene.remove(o.mesh);objects.splice(i,1);}
-  }
-  for(const s of trackBits){s.position.z+=speed*dt;if(s.position.z>14)s.position.z-=154;}
-  camera.position.x+=(player.position.x*.18-camera.position.x)*dt*2;camera.lookAt(player.position.x*.12,1.1,-3);
- }
- renderer.render(scene,camera);
-}
-animate();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-})();
-</script>
+
+  <script src="script.js"></script>
 </body>
 </html>
