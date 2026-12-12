@@ -37,7 +37,6 @@ scene.add(dirLight);
 // --- 2. MEMBANGUN KOTA (JALAN, GEDUNG, TROTOAR) ---
 const buildings = [];
 function createCity() {
-    // Tanah / Aspal Utama
     const groundGeo = new THREE.PlaneGeometry(400, 400);
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x2c3035 });
     const groundMesh = new THREE.Mesh(groundGeo, groundMat);
@@ -52,13 +51,11 @@ function createCity() {
     groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     world.addBody(groundBody);
 
-    // Grid Blok Kota & Gedung
     const blockSpacing = 45;
     for (let x = -135; x <= 135; x += blockSpacing) {
         for (let z = -135; z <= 135; z += blockSpacing) {
-            if (Math.abs(x) < 25 && Math.abs(z) < 25) continue; // Area spawn kosong
+            if (Math.abs(x) < 25 && Math.abs(z) < 25) continue;
 
-            // Trotoar
             const sideGeo = new THREE.BoxGeometry(28, 0.4, 28);
             const sideMat = new THREE.MeshStandardMaterial({ color: 0x7f8c8d });
             const sideMesh = new THREE.Mesh(sideGeo, sideMat);
@@ -66,7 +63,6 @@ function createCity() {
             sideMesh.receiveShadow = true;
             scene.add(sideMesh);
 
-            // Gedung Acak
             const height = 12 + Math.random() * 35;
             const bGeo = new THREE.BoxGeometry(22, height, 22);
             const bColor = new THREE.Color().setHSL(0.6, 0.1, 0.25 + Math.random() * 0.25);
@@ -77,7 +73,6 @@ function createCity() {
             bMesh.receiveShadow = true;
             scene.add(bMesh);
 
-            // Fisika Gedung
             const bBody = new CANNON.Body({
                 type: CANNON.Body.STATIC,
                 shape: new CANNON.Box(new CANNON.Vec3(11, height / 2, 11)),
@@ -94,7 +89,7 @@ createCity();
 const playerGroup = new THREE.Group();
 const bodyMesh = new THREE.Mesh(
     new THREE.BoxGeometry(0.8, 1.4, 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x2980b9 }) // Baju biru
+    new THREE.MeshStandardMaterial({ color: 0x2980b9 })
 );
 bodyMesh.position.y = 0.9;
 bodyMesh.castShadow = true;
@@ -120,7 +115,7 @@ world.addBody(playerBody);
 const carGroup = new THREE.Group();
 const chassisMesh = new THREE.Mesh(
     new THREE.BoxGeometry(2.1, 0.8, 4.4),
-    new THREE.MeshStandardMaterial({ color: 0xe74c3c, metalness: 0.4, roughness: 0.3 }) // Mobil merah
+    new THREE.MeshStandardMaterial({ color: 0xe74c3c, metalness: 0.4, roughness: 0.3 })
 );
 chassisMesh.position.y = 0.6;
 chassisMesh.castShadow = true;
@@ -142,7 +137,7 @@ const carBody = new CANNON.Body({
 });
 world.addBody(carBody);
 
-// --- 5. NPC PEJALAN KAKI (LIVING CITY AI) ---
+// --- 5. NPC PEJALAN KAKI ---
 const npcs = [];
 function spawnNPCs(count) {
     for (let i = 0; i < count; i++) {
@@ -181,7 +176,6 @@ const bullets = [];
 window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
 
-    // Masuk / Keluar Mobil [F]
     if (e.code === 'KeyF') {
         const distToCar = playerBody.position.distanceTo(carBody.position);
         if (!isDriving && distToCar < 4.5) {
@@ -199,7 +193,6 @@ window.addEventListener('keydown', (e) => {
         }
     }
 
-    // Lompat saat jalan kaki
     if (e.code === 'Space' && !isDriving && Math.abs(playerBody.velocity.y) < 0.2) {
         playerBody.velocity.y = 8;
     }
@@ -207,7 +200,6 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => keys[e.code] = false);
 
-// Kontrol Kamera Mouse (Pointer Lock)
 renderer.domElement.addEventListener('click', () => {
     if (document.pointerLockElement !== renderer.domElement) {
         renderer.domElement.requestPointerLock();
@@ -223,9 +215,8 @@ window.addEventListener('mousemove', (e) => {
     }
 });
 
-// Fungsi Menembak
 function shootBullet() {
-    if (ammo <= 0) ammo = 12; // Auto reload cepat
+    if (ammo <= 0) ammo = 12;
     ammo--;
     document.getElementById('weapon-info').innerText = `PISTOL | ${ammo} / 99`;
 
@@ -239,7 +230,6 @@ function shootBullet() {
     scene.add(bulletMesh);
     bullets.push({ mesh: bulletMesh, dir, life: 60 });
 
-    // Buat NPC di sekitar panik
     npcs.forEach(npc => {
         if (npc.alive && npc.mesh.position.distanceTo(playerGroup.position) < 35) {
             npc.panic = true;
@@ -253,7 +243,7 @@ function addWantedStar() {
         wantedLevel++;
         updateHUD();
     }
-    wantedTimer = 600; // Reset durasi pencarian polisi
+    wantedTimer = 600;
 }
 
 function updateHUD() {
@@ -275,7 +265,6 @@ function drawMinimap(targetPos, targetYaw) {
     ctx.rotate(targetYaw);
 
     const scale = 1.2;
-    // Gambar gedung di radar
     ctx.fillStyle = '#3a424d';
     buildings.forEach(b => {
         const rx = (b.x - targetPos.x) * scale;
@@ -283,7 +272,6 @@ function drawMinimap(targetPos, targetYaw) {
         ctx.fillRect(rx - (b.w * scale) / 2, rz - (b.d * scale) / 2, b.w * scale, b.d * scale);
     });
 
-    // Gambar ikon mobil di radar
     ctx.fillStyle = '#e74c3c';
     const cx = (carBody.position.x - targetPos.x) * scale;
     const cz = (carBody.position.z - targetPos.z) * scale;
@@ -291,7 +279,6 @@ function drawMinimap(targetPos, targetYaw) {
 
     ctx.restore();
 
-    // Titik pemain di tengah minimap
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(minimapCanvas.width / 2, minimapCanvas.height / 2, 4, 0, Math.PI * 2);
@@ -308,3 +295,15 @@ function animate() {
 
     const promptMsg = document.getElementById('prompt-msg');
 
+    if (!isDriving) {
+        const speed = keys['ShiftLeft'] ? 11 : 5.5;
+        let moveX = 0, moveZ = 0;
+        if (keys['KeyW']) moveZ -= 1;
+        if (keys['KeyS']) moveZ += 1;
+        if (keys['KeyA']) moveX -= 1;
+        if (keys['KeyD']) moveX += 1;
+
+        if (moveX !== 0 || moveZ !== 0) {
+            const moveAngle = Math.atan2(moveX, moveZ) + camYaw;
+            playerBody.velocity.x = Math.sin(moveAngle) * speed;
+            playerBody.velocity.z = Math.cos(moveAngle) * speed;
