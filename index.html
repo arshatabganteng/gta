@@ -1,42 +1,123 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Subway Rush 3D</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Dash Mini</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div id="game"></div>
+<div class="game-container">
+    <h1>GEOMETRY DASH</h1>
 
-  <div id="hud">
-    <div class="top">
-      <div class="pill">🏆 <span id="score">0</span></div>
-      <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="score">
+        SCORE: <span id="score">0</span>
     </div>
 
-    <div id="message">
-      <h1>SUBWAY RUSH 3D</h1>
-      <p>Lari, kumpulkan koin, dan hindari rintangan!</p>
-      <button id="startBtn">MULAI BERMAIN</button>
-      <p class="small">Swipe kiri/kanan untuk pindah jalur, atas untuk lompat, bawah untuk slide.</p>
+    <canvas id="game"></canvas>
+
+    <div id="gameOver">
+        <h2>GAME OVER</h2>
+        <p>Try Again!</p>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #111;
+  font-family: Arial, sans-serif;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#game-container {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  height: 100vh;
+  overflow: hidden;
+  background: #222;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 2;
+  text-shadow: 2px 2px black;
+  line-height: 1.8;
+}
+
+#hud h2 {
+  color: #ffe600;
+}
+
+#start-screen,
+#game-over {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  z-index: 5;
+  text-align: center;
+}
+
+.hidden {
+  display: none !important;
+}
+
+button {
+  background: #ffdf00;
+  color: black;
+  border: none;
+  padding: 15px 25px;
+  font-size: 18px;
+  font-weight: bold;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+#controls {
+  position: absolute;
+  bottom: 25px;
+  width: 100%;
+  display: flex;
+  justify-content: space-evenly;
+  z-index: 3;
+}
+
+#controls button {
+  width: 65px;
+  height: 60px;
+  opacity: 0.8;
+  font-size: 24px;
+  padding: 0;
+}
+
+        <button onclick="restartGame()">RESTART</button>
     </div>
 
-    <div id="hint">SWIPE UNTUK BERGERAK</div>
-  </div>
+    <p class="instruction">TAP / SPACE / CLICK TO JUMP</p>
+</div>
 
-  <div id="mobileControls">
-    <div class="pad">
-      <button class="ctrl" id="leftBtn">‹</button>
-      <button class="ctrl" id="rightBtn">›</button>
-    </div>
-    <div class="pad">
-      <button class="ctrl" id="jumpBtn">↑</button>
-      <button class="ctrl" id="slideBtn">↓</button>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
