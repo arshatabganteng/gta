@@ -1,309 +1,248 @@
-import * as THREE from 'three';
-import * as CANNON from 'cannon-es';
 
-// --- 1. INISIALISASI SCENE, KAMERA, RENDERER & FISIKA ---
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.FogExp2(0x87ceeb, 0.004);
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
 
-const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 500);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.domElement.id = 'game-canvas';
-document.body.appendChild(renderer.domElement);
+const scoreText = document.getElementById("score");
+const coinsText = document.getElementById("coins");
 
-const world = new CANNON.World({
-    gravity: new CANNON.Vec3(0, -18, 0)
-});
+canvas.width = 500;
+canvas.height = 800;
 
-// Pencahayaan Matahari
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-scene.add(ambientLight);
+let playerLane = 1;
+let jump = 0;
+let jumpVelocity = 0;
 
-const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.2);
-dirLight.position.set(60, 100, 40);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.set(2048, 2048);
-dirLight.shadow.camera.near = 10;
-dirLight.shadow.camera.far = 250;
-const d = 80;
-dirLight.shadow.camera.left = -d;
-dirLight.shadow.camera.right = d;
-dirLight.shadow.camera.top = d;
-dirLight.shadow.camera.bottom = -d;
-scene.add(dirLight);
+let score = 0;
+let coins = 0;
+let speed = 5;
+let objects = [];
 
-// --- 2. MEMBANGUN KOTA (JALAN, GEDUNG, TROTOAR) ---
-const buildings = [];
-function createCity() {
-    const groundGeo = new THREE.PlaneGeometry(400, 400);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x2c3035 });
-    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
-    groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.receiveShadow = true;
-    scene.add(groundMesh);
+let running = false;
+let spawnTimer = 0;
 
-    const groundBody = new CANNON.Body({
-        type: CANNON.Body.STATIC,
-        shape: new CANNON.Plane()
-    });
-    groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-    world.addBody(groundBody);
+function laneX(lane, y) {
+  const roadCenter = canvas.width / 2;
+  const roadWidth = 100 + y * 0.45;
 
-    const blockSpacing = 45;
-    for (let x = -135; x <= 135; x += blockSpacing) {
-        for (let z = -135; z <= 135; z += blockSpacing) {
-            if (Math.abs(x) < 25 && Math.abs(z) < 25) continue;
-
-            const sideGeo = new THREE.BoxGeometry(28, 0.4, 28);
-            const sideMat = new THREE.MeshStandardMaterial({ color: 0x7f8c8d });
-            const sideMesh = new THREE.Mesh(sideGeo, sideMat);
-            sideMesh.position.set(x, 0.2, z);
-            sideMesh.receiveShadow = true;
-            scene.add(sideMesh);
-
-            const height = 12 + Math.random() * 35;
-            const bGeo = new THREE.BoxGeometry(22, height, 22);
-            const bColor = new THREE.Color().setHSL(0.6, 0.1, 0.25 + Math.random() * 0.25);
-            const bMat = new THREE.MeshStandardMaterial({ color: bColor });
-            const bMesh = new THREE.Mesh(bGeo, bMat);
-            bMesh.position.set(x, height / 2 + 0.4, z);
-            bMesh.castShadow = true;
-            bMesh.receiveShadow = true;
-            scene.add(bMesh);
-
-            const bBody = new CANNON.Body({
-                type: CANNON.Body.STATIC,
-                shape: new CANNON.Box(new CANNON.Vec3(11, height / 2, 11)),
-                position: new CANNON.Vec3(x, height / 2 + 0.4, z)
-            });
-            world.addBody(bBody);
-            buildings.push({ x, z, w: 22, d: 22 });
-        }
-    }
-}
-createCity();
-
-// --- 3. PEMAIN (CHARACTER CONTROLLER) ---
-const playerGroup = new THREE.Group();
-const bodyMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.8, 1.4, 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x2980b9 })
-);
-bodyMesh.position.y = 0.9;
-bodyMesh.castShadow = true;
-
-const headMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 0.45, 0.45),
-    new THREE.MeshStandardMaterial({ color: 0xf1c27d })
-);
-headMesh.position.y = 1.85;
-headMesh.castShadow = true;
-playerGroup.add(bodyMesh, headMesh);
-scene.add(playerGroup);
-
-const playerBody = new CANNON.Body({
-    mass: 70,
-    fixedRotation: true,
-    shape: new CANNON.Cylinder(0.45, 0.45, 1.8, 12),
-    position: new CANNON.Vec3(0, 3, 0)
-});
-world.addBody(playerBody);
-
-// --- 4. MOBIL SPORT (VEHICLE PHYSICS) ---
-const carGroup = new THREE.Group();
-const chassisMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(2.1, 0.8, 4.4),
-    new THREE.MeshStandardMaterial({ color: 0xe74c3c, metalness: 0.4, roughness: 0.3 })
-);
-chassisMesh.position.y = 0.6;
-chassisMesh.castShadow = true;
-
-const cabinMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.65, 2.2),
-    new THREE.MeshStandardMaterial({ color: 0x111111 })
-);
-cabinMesh.position.set(0, 1.25, -0.2);
-carGroup.add(chassisMesh, cabinMesh);
-scene.add(carGroup);
-
-const carBody = new CANNON.Body({
-    mass: 1200,
-    shape: new CANNON.Box(new CANNON.Vec3(1.05, 0.5, 2.2)),
-    position: new CANNON.Vec3(6, 2, -5),
-    linearDamping: 0.3,
-    angularDamping: 0.6
-});
-world.addBody(carBody);
-
-// --- 5. NPC PEJALAN KAKI ---
-const npcs = [];
-function spawnNPCs(count) {
-    for (let i = 0; i < count; i++) {
-        const npcMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(0.7, 1.7, 0.5),
-            new THREE.MeshStandardMaterial({ color: Math.random() * 0xffffff })
-        );
-        npcMesh.castShadow = true;
-        const rx = (Math.random() - 0.5) * 180;
-        const rz = (Math.random() - 0.5) * 180;
-        npcMesh.position.set(rx, 0.85, rz);
-        scene.add(npcMesh);
-
-        npcs.push({
-            mesh: npcMesh,
-            angle: Math.random() * Math.PI * 2,
-            speed: 2.5,
-            panic: false,
-            alive: true
-        });
-    }
-}
-spawnNPCs(25);
-
-// --- 6. SISTEM KONTROL, SENJATA & WANTED LEVEL ---
-const keys = {};
-let isDriving = false;
-let wantedLevel = 0;
-let wantedTimer = 0;
-let cash = 12450;
-let ammo = 12;
-let camYaw = 0;
-let camPitch = 0.25;
-const bullets = [];
-
-window.addEventListener('keydown', (e) => {
-    keys[e.code] = true;
-
-    if (e.code === 'KeyF') {
-        const distToCar = playerBody.position.distanceTo(carBody.position);
-        if (!isDriving && distToCar < 4.5) {
-            isDriving = true;
-            playerGroup.visible = false;
-            world.removeBody(playerBody);
-        } else if (isDriving) {
-            isDriving = false;
-            playerGroup.visible = true;
-            const exitOffset = new CANNON.Vec3(-2.5, 0.5, 0);
-            carBody.quaternion.vmult(exitOffset, exitOffset);
-            playerBody.position.copy(carBody.position).vadd(exitOffset);
-            playerBody.velocity.set(0, 0, 0);
-            world.addBody(playerBody);
-        }
-    }
-
-    if (e.code === 'Space' && !isDriving && Math.abs(playerBody.velocity.y) < 0.2) {
-        playerBody.velocity.y = 8;
-    }
-});
-
-window.addEventListener('keyup', (e) => keys[e.code] = false);
-
-renderer.domElement.addEventListener('click', () => {
-    if (document.pointerLockElement !== renderer.domElement) {
-        renderer.domElement.requestPointerLock();
-    } else if (!isDriving) {
-        shootBullet();
-    }
-});
-
-window.addEventListener('mousemove', (e) => {
-    if (document.pointerLockElement === renderer.domElement) {
-        camYaw -= e.movementX * 0.003;
-        camPitch = Math.max(0.05, Math.min(1.1, camPitch + e.movementY * 0.003));
-    }
-});
-
-function shootBullet() {
-    if (ammo <= 0) ammo = 12;
-    ammo--;
-    document.getElementById('weapon-info').innerText = `PISTOL | ${ammo} / 99`;
-
-    const bulletMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12),
-        new THREE.MeshBasicMaterial({ color: 0xffff00 })
-    );
-    bulletMesh.position.copy(playerGroup.position).add(new THREE.Vector3(0, 1.4, 0));
-
-    const dir = new THREE.Vector3(-Math.sin(camYaw), -camPitch + 0.15, -Math.cos(camYaw)).normalize();
-    scene.add(bulletMesh);
-    bullets.push({ mesh: bulletMesh, dir, life: 60 });
-
-    npcs.forEach(npc => {
-        if (npc.alive && npc.mesh.position.distanceTo(playerGroup.position) < 35) {
-            npc.panic = true;
-            npc.speed = 7;
-        }
-    });
+  return roadCenter + (lane - 1) * roadWidth * 0.55;
 }
 
-function addWantedStar() {
-    if (wantedLevel < 5) {
-        wantedLevel++;
-        updateHUD();
-    }
-    wantedTimer = 600;
-}
+function drawRoad() {
+  ctx.fillStyle = "#20823a";
+  ctx.fillRect(0, 0, 500, 800);
 
-function updateHUD() {
-    for (let i = 1; i <= 5; i++) {
-        const starEl = document.getElementById(`star-${i}`);
-        starEl.classList.toggle('active', i <= wantedLevel);
-    }
-    document.getElementById('cash').innerText = `$${cash.toLocaleString()}`;
-}
+  ctx.fillStyle = "#555";
+  ctx.beginPath();
+  ctx.moveTo(180, 0);
+  ctx.lineTo(320, 0);
+  ctx.lineTo(500, 800);
+  ctx.lineTo(0, 800);
+  ctx.closePath();
+  ctx.fill();
 
-// --- 7. MINIMAP RADAR 2D ---
-const minimapCanvas = document.getElementById('minimap');
-const ctx = minimapCanvas.getContext('2d');
-
-function drawMinimap(targetPos, targetYaw) {
-    ctx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
-    ctx.save();
-    ctx.translate(minimapCanvas.width / 2, minimapCanvas.height / 2);
-    ctx.rotate(targetYaw);
-
-    const scale = 1.2;
-    ctx.fillStyle = '#3a424d';
-    buildings.forEach(b => {
-        const rx = (b.x - targetPos.x) * scale;
-        const rz = (b.z - targetPos.z) * scale;
-        ctx.fillRect(rx - (b.w * scale) / 2, rz - (b.d * scale) / 2, b.w * scale, b.d * scale);
-    });
-
-    ctx.fillStyle = '#e74c3c';
-    const cx = (carBody.position.x - targetPos.x) * scale;
-    const cz = (carBody.position.z - targetPos.z) * scale;
-    ctx.fillRect(cx - 4, cz - 4, 8, 8);
-
-    ctx.restore();
-
-    ctx.fillStyle = '#ffffff';
+  // Lane lines
+  for (let i = 1; i <= 2; i++) {
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(minimapCanvas.width / 2, minimapCanvas.height / 2, 4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(250 + (i - 1.5) * 45, 0);
+    ctx.lineTo(250 + (i - 1.5) * 250, 800);
+    ctx.stroke();
+  }
+
+  // Road perspective lines
+  for (let i = 0; i < 15; i++) {
+    let y = (i * 100 + score * 5) % 800;
+
+    ctx.strokeStyle = "#666";
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(500, y);
+    ctx.stroke();
+  }
 }
 
-// --- 8. GAME LOOP UTAMA ---
-const clock = new THREE.Clock();
+function drawPlayer() {
+  const x = laneX(playerLane, 700);
+  const y = 650 - jump;
 
-function animate() {
-    requestAnimationFrame(animate);
-    const dt = Math.min(clock.getDelta(), 0.1);
-    world.step(1 / 60, dt, 3);
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(x, 720, 35, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
 
-    const promptMsg = document.getElementById('prompt-msg');
+  // Body
+  ctx.fillStyle = "#00aaff";
+  ctx.fillRect(x - 22, y + 30, 44, 65);
 
-    if (!isDriving) {
-        const speed = keys['ShiftLeft'] ? 11 : 5.5;
-        let moveX = 0, moveZ = 0;
-        if (keys['KeyW']) moveZ -= 1;
-        if (keys['KeyS']) moveZ += 1;
-        if (keys['KeyA']) moveX -= 1;
-        if (keys['KeyD']) moveX += 1;
+  // Head
+  ctx.fillStyle = "#ffcc99";
+  ctx.beginPath();
+  ctx.arc(x, y + 15, 22, 0, Math.PI * 2);
+  ctx.fill();
 
-        if (moveX !== 0 || moveZ !== 0) {
-            const moveAngle = Math.atan2(moveX, moveZ) + camYaw;
-            playerBody.velocity.x = Math.sin(moveAngle) * speed;
-            playerBody.velocity.z = Math.cos(moveAngle) * speed;
+  // Hair
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x - 20, y - 5, 40, 12);
+
+  // Legs
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x - 18, y + 95, 15, 35);
+  ctx.fillRect(x + 3, y + 95, 15, 35);
+
+  // Shoes
+  ctx.fillStyle = "white";
+  ctx.fillRect(x - 20, y + 125, 20, 10);
+  ctx.fillRect(x + 2, y + 125, 20, 10);
+}
+
+function spawnObject() {
+  const lane = Math.floor(Math.random() * 3);
+  const isCoin = Math.random() > 0.5;
+
+  objects.push({
+    lane: lane,
+    y: -50,
+    type: isCoin ? "coin" : "obstacle"
+  });
+}
+
+function drawObjects() {
+  for (let i = objects.length - 1; i >= 0; i--) {
+    let obj = objects[i];
+
+    obj.y += speed;
+
+    const x = laneX(obj.lane, obj.y);
+    const size = 20 + obj.y * 0.05;
+
+    if (obj.type === "coin") {
+      ctx.fillStyle = "#ffd700";
+      ctx.beginPath();
+      ctx.arc(x, obj.y, size, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#ff3333";
+      ctx.fillRect(x - size, obj.y, size * 2, size * 2);
+
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x - size / 2, obj.y + size / 3, size, 5);
+    }
+
+    // Collision
+    if (obj.y > 630 && obj.y < 740 &&
+        obj.lane === playerLane) {
+
+      if (obj.type === "coin") {
+        coins++;
+        coinsText.textContent = coins;
+        objects.splice(i, 1);
+        continue;
+      }
+
+      if (jump < 40) {
+        gameOver();
+        return;
+      }
+    }
+
+    if (obj.y > 850) {
+      objects.splice(i, 1);
+    }
+  }
+}
+
+function update() {
+  if (!running) return;
+
+  score++;
+  speed = 5 + score / 2000;
+
+  scoreText.textContent = score;
+
+  if (jump > 0) {
+    jump += jumpVelocity;
+    jumpVelocity -= 0.7;
+
+    if (jump <= 0) {
+      jump = 0;
+      jumpVelocity = 0;
+    }
+  }
+
+  spawnTimer++;
+
+  if (spawnTimer > 50) {
+    spawnObject();
+    spawnTimer = 0;
+  }
+
+  drawRoad();
+  drawObjects();
+  drawPlayer();
+
+  requestAnimationFrame(update);
+}
+
+function moveLeft() {
+  playerLane = Math.max(0, playerLane - 1);
+}
+
+function moveRight() {
+  playerLane = Math.min(2, playerLane + 1);
+}
+
+function doJump() {
+  if (jump === 0) {
+    jump = 1;
+    jumpVelocity = 15;
+  }
+}
+
+function gameOver() {
+  running = false;
+
+  document.getElementById("game-over").classList.remove("hidden");
+  document.getElementById("final-score").textContent = score;
+}
+
+function startGame() {
+  score = 0;
+  coins = 0;
+  speed = 5;
+  playerLane = 1;
+  jump = 0;
+  jumpVelocity = 0;
+  objects = [];
+  spawnTimer = 0;
+
+  scoreText.textContent = 0;
+  coinsText.textContent = 0;
+
+  document.getElementById("start-screen").classList.add("hidden");
+  document.getElementById("game-over").classList.add("hidden");
+
+  running = true;
+  update();
+}
+
+document.getElementById("start-btn").onclick = startGame;
+document.getElementById("restart-btn").onclick = startGame;
+
+document.getElementById("left").onclick = moveLeft;
+document.getElementById("right").onclick = moveRight;
+document.getElementById("jump").onclick = doJump;
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a") moveLeft();
+  if (e.key === "ArrowRight" || e.key === "d") moveRight();
+  if (e.key === "ArrowUp" || e.key === " ") doJump();
+});
+
+drawRoad();
+drawPlayer();
